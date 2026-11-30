@@ -1,5 +1,5 @@
 {
-  "require": ["esm", "ts-node/register"],
+  "require": ["ts-node/register"],
   "spec": "src/**/*.spec.ts",
   "extension": ["ts"]
 }

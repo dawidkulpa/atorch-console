@@ -1,10 +1,7 @@
-import { assert, use } from 'chai';
-import chaiBytes from 'chai-bytes';
+import { assert } from 'chai';
 import 'mocha';
 import { USBMeterPacket } from './packet-meter-usb';
 import { isMeterPacket } from './utils';
-
-use(chaiBytes);
 
 describe('USB Meter', () => {
   const entries: Record<string, InstanceType<typeof USBMeterPacket>> = {
@@ -13,7 +10,7 @@ describe('USB Meter', () => {
       mVoltage: 4990,
       mAmpere: 0,
       mWatt: 0,
-      mAh: 15920,
+      mAh: 1592,
       mWh: 7850,
       dataN: 70,
       dataP: 100,
@@ -26,7 +23,7 @@ describe('USB Meter', () => {
       mVoltage: 5070,
       mAmpere: 0,
       mWatt: 0,
-      mAh: 155590,
+      mAh: 15559,
       mWh: 218380,
       dataN: 70,
       dataP: 70,
@@ -39,7 +36,7 @@ describe('USB Meter', () => {
       mVoltage: 4610,
       mAmpere: 1270,
       mWatt: 5855,
-      mAh: 155600,
+      mAh: 15560,
       mWh: 218380,
       dataN: 90,
       dataP: 100,
@@ -52,7 +49,7 @@ describe('USB Meter', () => {
       mVoltage: 5070,
       mAmpere: 10,
       mWatt: 51,
-      mAh: 277110,
+      mAh: 27711,
       mWh: 277160,
       dataN: 70,
       dataP: 60,

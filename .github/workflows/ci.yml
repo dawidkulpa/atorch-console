@@ -1,0 +1,97 @@
+name: atorch-console
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Rebuild the tested commit and publish it as ghcr.io/dawidkulpa/atorch-console:<VERSION>
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The Dockerfile runs npm ci, the unit tests and the production build.
+      - name: Build image (tests + build)
+        run: docker build -t atorch-console:test .
+      - name: Audit dependencies
+        run: npm audit --package-lock-only --audit-level=moderate
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      # Flow tests with a fake Bluetooth meter. Visual baselines are rendered on the self-hosted
+      # build host (Debian fonts) and run there (`npm run e2e`), not on the hosted runner.
+      - name: Flow tests
+        run: npx playwright test e2e/flows.spec.ts
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/master'
+    needs: [test, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Read version
+        id: version
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "tag=$version" >> "$GITHUB_OUTPUT"
+      # Decided by the HTTP status of the registry's manifest endpoint: 404 unused, 200 published,
+      # anything else (auth, rate limit, outage) stops the release.
+      - name: Refuse overwriting a published version
+        env:
+          IMAGE_PATH: dawidkulpa/atorch-console
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS "https://ghcr.io/token?scope=repository:${IMAGE_PATH}:pull" | jq -er .token)
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --head \
+            -H "Authorization: Bearer ${token}" \
+            -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+            "https://ghcr.io/v2/${IMAGE_PATH}/manifests/${TAG}")
+          case "$status" in
+            404) echo "Version ${TAG} is unused." ;;
+            200) echo "::error::Version ${TAG} is already published; choose a new version in VERSION." >&2; exit 1 ;;
+            *) echo "::error::Registry lookup for ${TAG} returned HTTP ${status}; refusing to assume the version is unused." >&2; exit 1 ;;
+          esac
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/dawidkulpa/atorch-console:${{ steps.version.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/dawidkulpa/atorch-console
+            org.opencontainers.image.revision=${{ github.sha }}
+          provenance: true

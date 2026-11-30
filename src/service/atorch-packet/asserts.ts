@@ -9,6 +9,11 @@ const packetSize: Record<MessageType, number> = {
   [MessageType.Command]: 10,
 };
 
+/** Declared block length for a message type byte, or undefined for an unknown type. */
+export function packetSizeOf(type: number): number | undefined {
+  return (packetSize as Record<number, number>)[type];
+}
+
 export function assertPacket(block: Buffer | null, type: MessageType): asserts block is Buffer {
   const length = packetSize[type];
   if (!Buffer.isBuffer(block)) {
@@ -19,9 +24,16 @@ export function assertPacket(block: Buffer | null, type: MessageType): asserts b
     throw new Error(`message type unexpected (expected: ${type})`);
   } else if (block.length !== length) {
     throw new Error(`command packet size error (expected: ${length})`);
-  } else if (!makeChecksum(block.slice(2, -1)).equals(block.slice(-1))) {
+  } else if (!makeChecksum(block.slice(2, -1)).equals(block.slice(-1)) && !hasUnknownChecksum(block, type)) {
     throw new Error(`checksum unexpected`);
   }
+}
+
+// Newer USB meters (UD24, verified on a UD24_BLE in 2026-11) end reports with a checksum that is not
+// the documented SUM ^ 0x44 and whose algorithm is unknown. Accept their reports without it: header,
+// type, device type and length are still checked, and BLE frames carry their own link-layer CRC.
+function hasUnknownChecksum(block: Buffer, type: MessageType) {
+  return type === MessageType.Report && block.readUInt8(0x03) === 0x03;
 }
 
 export function assertMeterPacket(block: Buffer, type: number, name: string): asserts block is Buffer {

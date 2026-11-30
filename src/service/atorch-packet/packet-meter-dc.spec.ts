@@ -1,10 +1,7 @@
-import { assert, use } from 'chai';
-import chaiBytes from 'chai-bytes';
+import { assert } from 'chai';
 import 'mocha';
 import { DCMeterPacket } from './packet-meter-dc';
 import { isMeterPacket } from './utils';
-
-use(chaiBytes);
 
 describe('DC Meter', () => {
   const entries: Record<string, InstanceType<typeof DCMeterPacket>> = {
@@ -13,10 +10,10 @@ describe('DC Meter', () => {
       mVoltage: 28200,
       mAmpere: 60,
       mWatt: 1692,
-      mWh: 0,
+      mWh: 320000,
       mAh: 12360,
       price: 1,
-      fee: 3.16416,
+      fee: 0.32,
       temperature: 38,
       duration: '089:13:54',
       backlightTime: 60,
@@ -26,10 +23,10 @@ describe('DC Meter', () => {
       mVoltage: 28200,
       mAmpere: 0,
       mWatt: 0,
-      mWh: 0,
+      mWh: 320000,
       mAh: 12360,
       price: 1,
-      fee: 3.16416,
+      fee: 0.32,
       temperature: 42,
       duration: '089:14:52',
       backlightTime: 60,

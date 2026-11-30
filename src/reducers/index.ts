@@ -1,15 +1,13 @@
 import { combineReducers } from 'redux';
 
-import atorch, { AtorchState } from './atorch';
-import report, { ReportState } from './report';
+import { sessionReducer } from '../session/reducer';
+import { SessionState } from '../session/types';
 
 export interface RootState {
-  atorch: AtorchState;
-  report: ReportState;
+  session: SessionState;
 }
 
 export const createRootReducer = () =>
   combineReducers({
-    atorch,
-    report,
+    session: sessionReducer,
   });

@@ -1,10 +1,7 @@
-import { assert, use } from 'chai';
-import chaiBytes from 'chai-bytes';
+import { assert } from 'chai';
 import 'mocha';
 import { ACMeterPacket } from './packet-meter-ac';
 import { isMeterPacket } from './utils';
-
-use(chaiBytes);
 
 describe('AC Meter', () => {
   const entries: Record<string, InstanceType<typeof ACMeterPacket>> = {

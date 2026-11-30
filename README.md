@@ -4,19 +4,23 @@
 
 **_NOTE_**
 
-This is a fork of https://github.com/CursedHardware/atorch-console which was archived by the owner on Jul 27, 2021.
+Fork of https://github.com/zellers/atorch-console (itself a fork of the archived
+https://github.com/CursedHardware/atorch-console), hardened for self-hosting:
 
-My intention is to:
-
-- Update to Node 24 (done)
-- Fix some decoding issues for DL24 (in progress)
-- Improve/add logging and graphing (not yet started)
-
-The current state is that the project runs on Node 24 with all it's faults and flaws it always had. YMMV.
+- Google Analytics tag removed; the page loads only its own files (Content-Security-Policy).
+- All dependencies updated to current releases (`npm audit`: 0 vulnerabilities). TypeScript stays
+  on 6.x because typescript-eslint supports only `<6.1`.
+- Unit tests run again (broken `esm` hook removed, `chai-bytes` dropped, DC fixtures match the parser).
+- `Dockerfile` builds the static site and serves it with unprivileged nginx on port 8080;
+  `.github/workflows/ci.yml` tests PRs and publishes `ghcr.io/dawidkulpa/atorch-console:<VERSION>`
+  on a manual run with `publish` ticked.
+- UD24 (USB, BLE) reports are read (their checksum algorithm is unknown, so USB reports skip it).
+- New UI: live voltage, current and power; five charts of the current page session (voltage, current,
+  power, capacity, energy) with a shared cursor for inspecting single samples; CSV export; meter
+  buttons, counter resets and AC/DC settings per meter type. Nothing is stored in the browser; the
+  history clears on reload.
 
 ---
-
-![Publish](https://github.com/NiceLabs/atorch-console/workflows/Publish/badge.svg)
 
 The console based Web Bluetooth.
 
@@ -37,6 +41,7 @@ Note: Atorch Chinese name is
 |  DC Meter | [Atorch DT24](docs/UserManual/DT24.jpg)     | E_test       | TESTED        |
 |  DC Meter | [Atorch DT3010](docs/UserManual/DT3010.pdf) | E_test       | TESTED        |
 | USB Meter | [Atorch UD18](docs/UserManual/UD18.jpg)     | E_test       | TESTED        |
+| USB Meter | Atorch UD24 (BLE version, `UD24_BLE`)       |              | TESTED        |
 | USB Meter | [Atorch UD18-L](docs/UserManual/UD18-L.jpg) | E_test       |               |
 | USB Meter | [Atorch T18](docs/UserManual/T18.jpg)       | E_test       |               |
 | USB Meter | [Atorch DL24](docs/UserManual/DL24.jpg)     | E_test       |               |
@@ -50,6 +55,8 @@ Note: Atorch Chinese name is
    <br><https://apps.apple.com/app/e-test/id1478623332>
    <br><https://play.google.com/store/apps/details?id=com.tang.etest.e_test>
 2. need more test report.
+3. UD24 comes in a Bluetooth LE version (`UD24_BLE`, supported) and a classic Bluetooth version
+   (`UD24-SPP`), which Web Bluetooth cannot reach. Its current is reported in 10 mA steps.
 
 ## Recommended Hardware
 
@@ -73,6 +80,35 @@ In addition, you can buy the compatible hardware from the following link.
 - [部分充电协议电压逻辑表](docs/PD-Relationship.jpg)
 - <https://github.com/msillano/UD18-protocol-and-node-red>
 - <https://www.flaticon.com/free-icon/ammeter_182696> (of favicon)
+
+## Hosting
+
+Web Bluetooth works only in a secure context: the page must be served over HTTPS or opened on
+`localhost`. The Docker image serves plain HTTP on port 8080, so put it behind a reverse proxy that
+terminates TLS.
+
+## Development
+
+```sh
+npm ci
+npm start            # dev server on https://localhost:8080
+npm test             # unit tests (mocha)
+npm run lint
+npm run build        # production build into dist/
+```
+
+End-to-end tests use Playwright with a simulated Bluetooth meter. They run against a separate test
+build (`npm run build:test`, output in `dist-test/`) that adds fixed session states for the visual
+tests (`?state=<status>&meter=<usb|ac|dc>`) and a hook for the performance script; `npm run build`
+contains neither.
+
+```sh
+npx playwright install chromium
+npm run e2e          # builds the test build, then runs the flow and visual tests
+npm run perf         # chart performance with long sessions, under 4x CPU throttling
+```
+
+Visual baselines live in `e2e/__screenshots__/` and depend on the installed fonts.
 
 ## License
 

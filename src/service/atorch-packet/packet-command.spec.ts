@@ -1,9 +1,6 @@
-import { assert, use } from 'chai';
-import chaiBytes from 'chai-bytes';
+import { assert } from 'chai';
 import 'mocha';
 import cmd from './packet-command';
-
-use(chaiBytes);
 
 describe('Command', () => {
   const entries: [string, Buffer][] = [
@@ -22,7 +19,7 @@ describe('Command', () => {
   ];
   for (const [expected, result] of entries) {
     it(expected, () => {
-      assert.equalBytes(result, expected);
+      assert.strictEqual(result.toString('hex'), expected.toLowerCase());
     });
   }
 });
